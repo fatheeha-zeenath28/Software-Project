@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ClassesModule } from './classes/classes.module';
 import { TopicsModule } from './topics/topics.module';
@@ -11,9 +12,14 @@ import { LessonsModule } from './lessons/lessons.module';
 import { SubjectsModule } from './subjects/subjects.module';
 import { CoursesModule } from './courses/courses.module';
 import { TeachersModule } from './teachers/teachers.module';
+import { StorageModule } from './storage/storage.module';
+import { ActivityModule } from './activity/activity.module';
+import { VideosModule } from './videos/videos.module';
+import { LearningModule } from './learning/learning.module';
 
 @Module({
   imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
     LessonsModule,
     SubjectsModule,
@@ -21,6 +27,10 @@ import { TeachersModule } from './teachers/teachers.module';
     ClassesModule,
     TopicsModule,
      TeachersModule,
+    StorageModule,
+    ActivityModule,
+    VideosModule,
+    LearningModule,
   ],
   controllers: [
     AppController,
