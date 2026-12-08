@@ -6,11 +6,12 @@ import { AuthUser, CurrentUser } from '../common/auth/current-user.decorator';
 import { LessonsService } from './lessons.service';
 import { CreateLessonDto } from './dto/create-lesson.dto';
 import { UpdateLessonDto } from './dto/update-lesson.dto';
+import { ActivityService } from '../activity/activity.service';
 
 @ApiTags('Lessons')
 @Controller('lessons')
 export class LessonsController {
-  constructor(private readonly lessons: LessonsService) {}
+  constructor(private readonly lessons: LessonsService, private readonly activity: ActivityService) {}
 
   @Roles(Role.TEACHER, Role.ADMIN)
   @Post()
@@ -41,7 +42,10 @@ export class LessonsController {
 
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
-    return this.lessons.findOne(id, user);
+    return this.lessons.findOne(id, user).then(async (lesson) => {
+      if (user.role === Role.STUDENT) await this.activity.log(user.id, 'LESSON_VIEW', lesson.id, lesson.title);
+      return lesson;
+    });
   }
 
   @Roles(Role.TEACHER, Role.ADMIN)
