@@ -19,6 +19,32 @@ enum Medium {
   TAMIL
 }
 
+enum ResourceType {
+  NOTE
+  SUPPLEMENTARY
+}
+
+enum PaperType {
+  PAST_PAPER
+  MODEL_PAPER
+}
+
+enum PaperPart {
+  PAPER_I
+  PAPER_II
+  FULL
+}
+
+enum ActivityType {
+  LESSON_VIEW
+  VIDEO_START
+  VIDEO_COMPLETE
+  RESOURCE_VIEW
+  RESOURCE_DOWNLOAD
+  PAST_PAPER_VIEW
+  PAST_PAPER_DOWNLOAD
+}
+
 model User {
   id           Int      @id @default(autoincrement())
   fullName     String   @map("full_name")
@@ -29,8 +55,14 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  teacherClasses TeacherClass[]
-  lessons        Lesson[]
+  teacherClasses    TeacherClass[]
+  lessons           Lesson[]
+  videos            Video[]
+  videoProgress     VideoProgress[]
+  videoSessions     VideoSession[]
+  resources         Resource[]
+  resourceBookmarks ResourceBookmark[]
+  activities        LearningActivity[]
 
   @@map("users")
 }
@@ -44,9 +76,12 @@ model Subject {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  courses Course[]
-  topics  Topic[]
-  lessons Lesson[]
+  courses    Course[]
+  topics     Topic[]
+  lessons    Lesson[]
+  videos     Video[]
+  resources  Resource[]
+  pastPapers PastPaper[]
 
   @@map("subjects")
 }
@@ -109,10 +144,13 @@ model Topic {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  subject  Subject  @relation(fields: [subjectId], references: [id], onDelete: Restrict)
-  parent   Topic?   @relation("TopicTree", fields: [parentId], references: [id], onDelete: Restrict)
-  children Topic[]  @relation("TopicTree")
-  lessons  Lesson[]
+  subject         Subject          @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  parent          Topic?           @relation("TopicTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children        Topic[]          @relation("TopicTree")
+  lessons         Lesson[]
+  videos          Video[]
+  resources       Resource[]
+  pastPaperTopics PastPaperTopic[]
 
   @@index([subjectId, parentId])
   @@map("topics")
@@ -133,7 +171,156 @@ model Lesson {
   subject Subject @relation(fields: [subjectId], references: [id], onDelete: Restrict)
   topic   Topic   @relation(fields: [topicId], references: [id], onDelete: Restrict)
   teacher User    @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  videos  Video[]
 
   @@index([topicId])
   @@map("lessons")
+}
+
+model Video {
+  id              Int      @id @default(autoincrement())
+  subjectId       Int      @map("subject_id")
+  topicId         Int      @map("topic_id")
+  lessonId        Int?     @map("lesson_id")
+  teacherId       Int      @map("teacher_id")
+  title           String
+  description     String?
+  storageKey      String   @unique @map("storage_key")
+  mimeType        String   @map("mime_type")
+  sizeBytes       Int      @map("size_bytes")
+  durationSeconds Int      @default(0) @map("duration_seconds")
+  isPublished     Boolean  @default(true) @map("is_published")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  subject  Subject         @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  topic    Topic           @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  lesson   Lesson?         @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  teacher  User            @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  progress VideoProgress[]
+  sessions VideoSession[]
+
+  @@index([topicId])
+  @@map("videos")
+}
+
+model VideoProgress {
+  id                  Int       @id @default(autoincrement())
+  userId              Int       @map("user_id")
+  videoId             Int       @map("video_id")
+  lastPositionSeconds Int       @default(0) @map("last_position_seconds")
+  watchedSeconds      Int       @default(0) @map("watched_seconds")
+  completionPercent   Int       @default(0) @map("completion_percent")
+  completedAt         DateTime? @map("completed_at")
+  lastEventAt         DateTime? @map("last_event_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, videoId])
+  @@map("video_progress")
+}
+
+model VideoSession {
+  id             Int       @id @default(autoincrement())
+  userId         Int       @map("user_id")
+  videoId        Int       @map("video_id")
+  startedAt      DateTime  @default(now()) @map("started_at")
+  endedAt        DateTime? @map("ended_at")
+  watchedSeconds Int       @default(0) @map("watched_seconds")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@index([userId, videoId])
+  @@map("video_sessions")
+}
+
+model Resource {
+  id             Int          @id @default(autoincrement())
+  subjectId      Int          @map("subject_id")
+  topicId        Int?         @map("topic_id")
+  teacherId      Int          @map("teacher_id")
+  title          String
+  description    String?
+  type           ResourceType @default(NOTE)
+  storageKey     String       @unique @map("storage_key")
+  fileName       String       @map("file_name")
+  mimeType       String       @map("mime_type")
+  sizeBytes      Int          @map("size_bytes")
+  isDownloadable Boolean      @default(true) @map("is_downloadable")
+  isPublished    Boolean      @default(true) @map("is_published")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  subject   Subject            @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  topic     Topic?             @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  teacher   User               @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  bookmarks ResourceBookmark[]
+
+  @@index([subjectId, topicId])
+  @@map("resources")
+}
+
+model ResourceBookmark {
+  userId     Int      @map("user_id")
+  resourceId Int      @map("resource_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@id([userId, resourceId])
+  @@map("resource_bookmarks")
+}
+
+model PastPaper {
+  id              Int       @id @default(autoincrement())
+  subjectId       Int       @map("subject_id")
+  title           String
+  year            Int
+  paperType       PaperType @default(PAST_PAPER) @map("paper_type")
+  paperPart       PaperPart @default(FULL) @map("paper_part")
+  medium          Medium    @default(SINHALA)
+  paperKey        String    @unique @map("paper_key")
+  paperSizeBytes  Int       @map("paper_size_bytes")
+  schemeKey       String?   @unique @map("scheme_key")
+  schemeSizeBytes Int?      @map("scheme_size_bytes")
+  isDownloadable  Boolean   @default(true) @map("is_downloadable")
+  isPublished     Boolean   @default(true) @map("is_published")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  subject Subject          @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  topics  PastPaperTopic[]
+
+  @@unique([subjectId, year, paperType, paperPart, medium])
+  @@map("past_papers")
+}
+
+model PastPaperTopic {
+  pastPaperId Int @map("past_paper_id")
+  topicId     Int @map("topic_id")
+
+  pastPaper PastPaper @relation(fields: [pastPaperId], references: [id], onDelete: Cascade)
+  topic     Topic     @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@id([pastPaperId, topicId])
+  @@map("past_paper_topics")
+}
+
+model LearningActivity {
+  id        Int          @id @default(autoincrement())
+  userId    Int          @map("user_id")
+  type      ActivityType
+  refId     Int?         @map("ref_id")
+  title     String
+  meta      Json?
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("learning_activities")
 }
