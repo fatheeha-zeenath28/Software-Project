@@ -97,3 +97,19 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+## Sprint 2 backend APIs
+
+The seed creates these stable demo users for the mock `x-user-id` header:
+
+| Role | ID | Email |
+| --- | ---: | --- |
+| Admin | 1 | admin@alict.com |
+| Teacher | 2 | teacher@alict.com |
+| Student | 3 | student@alict.com |
+
+The seed also creates the ICT subject, a course, class, Information Systems topic, and sample lesson. IDs 1–3 are reserved for these demo users; use a fresh development database before running the seed if those IDs are already occupied by unrelated users.
+
+Apply the Sprint 2 migration with `npx prisma migrate dev` from this directory, then regenerate the client with `npx prisma generate`. Configure the R2 variables from `.env.example` before using upload or stream URL routes. Keep the R2 bucket private. The admin or teacher requests `POST /api/uploads/presign`, uploads the file directly to the returned short-lived PUT URL with the returned `Content-Type`, then submits the returned key when creating video metadata. The backend checks object size and MIME type again before saving metadata.
+
+Video playback progress is sent to `POST /api/videos/:id/progress`: send `START` first and reuse the returned `sessionId` for `HEARTBEAT`, `PAUSE`, and `END`. Each event credits at most 20 seconds, events less than five seconds apart receive no credit, and completion uses `VIDEO_COMPLETION_THRESHOLD` (90% by default). `GET /api/videos/:id/progress/me` returns saved progress; `GET /api/learning/continue` and `/api/learning/summary` provide student home-screen data.

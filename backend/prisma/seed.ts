@@ -11,6 +11,7 @@ async function main() {
     where: { email: 'admin@alict.com' },
     update: {},
     create: {
+      id: 1,
       fullName: 'Platform Admin',
       email: 'admin@alict.com',
       role: Role.ADMIN,
@@ -21,6 +22,7 @@ async function main() {
     where: { email: 'teacher@alict.com' },
     update: {},
     create: {
+      id: 2,
       fullName: 'ICT Teacher',
       email: 'teacher@alict.com',
       role: Role.TEACHER,
@@ -31,6 +33,7 @@ async function main() {
     where: { email: 'student@alict.com' },
     update: {},
     create: {
+      id: 3,
       fullName: 'ICT Student',
       email: 'student@alict.com',
       role: Role.STUDENT,
@@ -148,13 +151,14 @@ async function main() {
 
   console.log('Database seeding completed successfully!');
   console.log({
-    admin: admin.email,
-    teacher: teacher.email,
-    student: student.email,
+    admin: { id: admin.id, email: admin.email },
+    teacher: { id: teacher.id, email: teacher.email },
+    student: { id: student.id, email: student.email },
     subject: subject.name,
     course: course.title,
     class: classGroup.name,
   });
+  await prisma.$queryRaw`SELECT setval(pg_get_serial_sequence('users', 'id'), GREATEST((SELECT COALESCE(MAX(id), 1) FROM users), 1))`;
 }
 
 main()
