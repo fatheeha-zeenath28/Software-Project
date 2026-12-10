@@ -124,11 +124,18 @@ export class VideosService {
       if (!topic) throw new BadRequestException('Topic does not exist');
       subjectId = topic.subjectId;
     }
-    if (dto.lessonId) {
+    const nextTopicId = dto.topicId ?? existing.topicId;
+    const nextLessonId =
+      dto.lessonId !== undefined
+        ? dto.lessonId
+        : dto.topicId !== undefined
+          ? existing.lessonId
+          : undefined;
+    if (nextLessonId) {
       const lesson = await this.prisma.lesson.findUnique({
-        where: { id: dto.lessonId },
+        where: { id: nextLessonId },
       });
-      if (!lesson || lesson.topicId !== (dto.topicId ?? existing.topicId))
+      if (!lesson || lesson.topicId !== nextTopicId)
         throw new BadRequestException(
           'Lesson must belong to the selected topic',
         );
@@ -185,13 +192,17 @@ export class VideosService {
     const secondsSince = current?.lastEventAt
       ? (now.getTime() - current.lastEventAt.getTime()) / 1000
       : 0;
-    const positionAdvanced =
-      !current || dto.positionSeconds > current.lastPositionSeconds;
+    const positionDelta = Math.max(
+      0,
+      dto.positionSeconds -
+        (current?.lastPositionSeconds ?? dto.positionSeconds),
+    );
+    const positionAdvanced = positionDelta > 0;
     const eventTooSoon = dto.event !== 'START' && secondsSince < 5;
     const credited =
       dto.event === 'START' || eventTooSoon || !positionAdvanced
         ? 0
-        : Math.min(20, Math.max(0, secondsSince));
+        : Math.min(20, Math.max(0, Math.floor(secondsSince)), positionDelta);
     const watchedSeconds = (current?.watchedSeconds ?? 0) + credited;
     const completionPercent =
       video.durationSeconds > 0
@@ -225,7 +236,9 @@ export class VideosService {
         // Short advancing heartbeats do not move the timer anchor, so frequent
         // requests cannot starve the 5-second window. Stationary events always
         // move it, preventing paused time from being credited after playback resumes.
-        ...(dto.event === 'START' || !eventTooSoon || !positionAdvanced ? { lastEventAt: now } : {}),
+        ...(dto.event === 'START' || !eventTooSoon || !positionAdvanced
+          ? { lastEventAt: now }
+          : {}),
         ...(newlyCompleted ? { completedAt: now } : {}),
       },
     });
