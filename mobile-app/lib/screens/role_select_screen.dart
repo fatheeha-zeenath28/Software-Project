@@ -1,57 +1,164 @@
 import 'package:flutter/material.dart';
 import '../config.dart';
 import '../services/api_service.dart';
+import '../theme/app_colors.dart';
+import '../widgets/gradient_button.dart';
+
 import 'student/subjects_screen.dart';
 import 'teacher/teacher_home_screen.dart';
 
-/// Temporary start screen. Sprint 06 replaces it with real login,
-/// which will send the user to the right home based on their role.
-class RoleSelectScreen extends StatelessWidget {
+class RoleSelectScreen extends StatefulWidget {
   const RoleSelectScreen({super.key, required this.api});
+
   final ApiService api;
 
-  void _continueAs(BuildContext context, {required bool teacher}) {
-    api.userId = teacher ? AppConfig.teacherUserId : AppConfig.studentUserId;
+  @override
+  State<RoleSelectScreen> createState() => _RoleSelectScreenState();
+}
+
+class _RoleSelectScreenState extends State<RoleSelectScreen> {
+  bool isStudent = true;
+
+  void _continue() {
+    widget.api.userId = isStudent
+        ? AppConfig.studentUserId
+        : AppConfig.teacherUserId;
+
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => teacher ? TeacherHomeScreen(api: api) : SubjectsScreen(api: api),
+        builder: (_) => isStudent
+            ? SubjectsScreen(api: widget.api)
+            : TeacherHomeScreen(api: widget.api),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(Icons.school, size: 72),
-              const SizedBox(height: 16),
-              Text('A/L ICT', textAlign: TextAlign.center, style: t.headlineMedium),
-              Text('Choose how you want to continue', textAlign: TextAlign.center, style: t.bodyMedium),
-              const SizedBox(height: 32),
-              FilledButton.icon(
-                key: const Key('studentButton'),
-                onPressed: () => _continueAs(context, teacher: false),
-                icon: const Icon(Icons.person),
-                label: const Text("I'm a Student"),
+              const Icon(
+                Icons.school_rounded,
+                size: 76,
+                color: AppColors.orange,
               ),
               const SizedBox(height: 12),
-              OutlinedButton.icon(
-                key: const Key('teacherButton'),
-                onPressed: () => _continueAs(context, teacher: true),
-                icon: const Icon(Icons.badge_outlined),
-                label: const Text("I'm a Teacher"),
+              const Text(
+                'ICTify',
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 38,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1,
+                ),
               ),
-              const SizedBox(height: 24),
-              Text('Temporary screen – replaced by login in Sprint 06',
-                  textAlign: TextAlign.center, style: t.bodySmall),
+              const Text(
+                'Digital Learning Platform',
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 13,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Learn • Practice • Excel',
+                style: TextStyle(
+                  color: AppColors.amber,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 42),
+              Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(
+                    color: AppColors.orange.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    _roleOption(
+                      label: 'Student',
+                      icon: Icons.school_outlined,
+                      selected: isStudent,
+                      onTap: () => setState(() => isStudent = true),
+                    ),
+                    _roleOption(
+                      label: 'Teacher',
+                      icon: Icons.person_outline_rounded,
+                      selected: !isStudent,
+                      onTap: () => setState(() => isStudent = false),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 32),
+              GradientButton(
+                label: 'Continue as ${isStudent ? 'Student' : 'Teacher'}',
+                icon: Icons.arrow_forward_rounded,
+                onPressed: _continue,
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'Choose your role to continue learning.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _roleOption({
+    required String label,
+    required IconData icon,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        key: Key(
+          label == 'Student' ? 'studentButton' : 'teacherButton',
+        ),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(26),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 13),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.orange : Colors.transparent,
+            borderRadius: BorderRadius.circular(26),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 19,
+                color: selected ? Colors.black : AppColors.textMuted,
+              ),
+              const SizedBox(width: 7),
+              Text(
+                label,
+                style: TextStyle(
+                  color: selected ? Colors.black : AppColors.textMuted,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
             ],
           ),
         ),

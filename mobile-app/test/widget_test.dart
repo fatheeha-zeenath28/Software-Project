@@ -38,6 +38,8 @@ void main() {
     await tester.pumpWidget(AlIctApp(api: api));
     await tester.tap(find.byKey(const Key('studentButton')));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue as Student'));
+    await tester.pumpAndSettle();
     expect(find.text('Information & Communication Technology'), findsOneWidget);
     expect(api.userId, AppConfig.studentUserId);
   });
@@ -46,6 +48,8 @@ void main() {
     final api = FakeApi();
     await tester.pumpWidget(AlIctApp(api: api));
     await tester.tap(find.byKey(const Key('teacherButton')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue as Teacher'));
     await tester.pumpAndSettle();
     expect(find.text('SQL - Introduction'), findsOneWidget);
     expect(find.text('Browse'), findsOneWidget);
