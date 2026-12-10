@@ -1,8 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
-import { S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { StorageService } from './storage.service';
 
 describe('StorageService', () => {
+  afterEach(() => jest.restoreAllMocks());
   const config: any = {
     get: (key: string) =>
       ({
@@ -49,12 +50,10 @@ describe('StorageService', () => {
 
   it('checks the stored object content type and size before accepting it', async () => {
     const service = new StorageService(config);
-    const send = jest
-      .spyOn(S3Client.prototype, 'send')
-      .mockResolvedValue({
-        ContentLength: 2048,
-        ContentType: 'video/mp4',
-      } as never);
+    const send = jest.spyOn(S3Client.prototype, 'send').mockResolvedValue({
+      ContentLength: 2048,
+      ContentType: 'video/mp4',
+    } as never);
     await expect(
       service.verifyUpload('video', 'videos/2026/video.mp4'),
     ).resolves.toEqual({ sizeBytes: 2048, mimeType: 'video/mp4' });
@@ -65,6 +64,27 @@ describe('StorageService', () => {
     await expect(
       service.verifyUpload('video', 'videos/2026/video.txt'),
     ).rejects.toBeInstanceOf(BadRequestException);
-    send.mockRestore();
+  });
+
+  it('creates signed private download URLs and deletes the requested object', async () => {
+    const service = new StorageService(config);
+    const download = await service.getDownloadUrl(
+      'resources/notes.pdf',
+      'notes.pdf',
+    );
+    expect(download.url).toContain('X-Amz-Signature=');
+    expect(download.url).toContain('response-content-disposition=');
+    expect(download.expiresIn).toBe(3600);
+
+    const send = jest
+      .spyOn(S3Client.prototype, 'send')
+      .mockResolvedValue({} as never);
+    await service.delete('resources/notes.pdf');
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0]).toBeInstanceOf(DeleteObjectCommand);
+    expect((send.mock.calls[0][0] as DeleteObjectCommand).input).toMatchObject({
+      Bucket: 'alict-media',
+      Key: 'resources/notes.pdf',
+    });
   });
 });
