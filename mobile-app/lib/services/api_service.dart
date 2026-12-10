@@ -13,7 +13,7 @@ class ApiService {
   Map<String, String> get _headers =>
       {'Content-Type': 'application/json', 'x-user-id': '$userId'};
 
-  Future<dynamic> _send(String method, String path, [Object? body]) async {
+  Future<dynamic> send(String method, String path, [Object? body]) async {
     http.Response res;
     try {
       final req = http.Request(method, Uri.parse('${AppConfig.apiBaseUrl}$path'))
@@ -35,32 +35,32 @@ class ApiService {
   // ---------- Used by both roles ----------
   Future<List<Subject>> getSubjects({String search = ''}) async {
     final q = search.isEmpty ? '' : '?search=${Uri.encodeQueryComponent(search)}';
-    return (await _send('GET', '/subjects$q') as List).map((e) => Subject.fromJson(e)).toList();
+    return (await send('GET', '/subjects$q') as List).map((e) => Subject.fromJson(e)).toList();
   }
 
   // ---------- Student screens ----------
   Future<List<Course>> getCourses(int subjectId) async =>
-      (await _send('GET', '/courses?subjectId=$subjectId') as List).map((e) => Course.fromJson(e)).toList();
+      (await send('GET', '/courses?subjectId=$subjectId') as List).map((e) => Course.fromJson(e)).toList();
 
   Future<List<ClassGroup>> getClasses(int courseId) async =>
-      (await _send('GET', '/classes?courseId=$courseId') as List).map((e) => ClassGroup.fromJson(e)).toList();
+      (await send('GET', '/classes?courseId=$courseId') as List).map((e) => ClassGroup.fromJson(e)).toList();
 
   Future<List<TopicNode>> getSyllabus(int subjectId) async =>
-      (await _send('GET', '/topics/tree?subjectId=$subjectId&withLessons=true') as List)
+      (await send('GET', '/topics/tree?subjectId=$subjectId&withLessons=true') as List)
           .map((e) => TopicNode.fromJson(e)).toList();
 
-  Future<LessonDetail> getLesson(int id) async => LessonDetail.fromJson(await _send('GET', '/lessons/$id'));
+  Future<LessonDetail> getLesson(int id) async => LessonDetail.fromJson(await send('GET', '/lessons/$id'));
 
   // ---------- Teacher screens ----------
   Future<List<TopicNode>> getTopicTree(int subjectId) async =>
-      (await _send('GET', '/topics/tree?subjectId=$subjectId') as List).map((e) => TopicNode.fromJson(e)).toList();
+      (await send('GET', '/topics/tree?subjectId=$subjectId') as List).map((e) => TopicNode.fromJson(e)).toList();
 
   Future<List<Lesson>> getMyLessons({int? subjectId}) async {
     final q = subjectId == null ? '' : '&subjectId=$subjectId';
-    return (await _send('GET', '/lessons?mine=true$q') as List).map((e) => Lesson.fromJson(e)).toList();
+    return (await send('GET', '/lessons?mine=true$q') as List).map((e) => Lesson.fromJson(e)).toList();
   }
 
-  Future<void> createLesson(LessonInput input) async => _send('POST', '/lessons', input.toJson());
-  Future<void> updateLesson(int id, LessonInput input) async => _send('PATCH', '/lessons/$id', input.toJson());
-  Future<void> deleteLesson(int id) async => _send('DELETE', '/lessons/$id');
+  Future<void> createLesson(LessonInput input) async => send('POST', '/lessons', input.toJson());
+  Future<void> updateLesson(int id, LessonInput input) async => send('PATCH', '/lessons/$id', input.toJson());
+  Future<void> deleteLesson(int id) async => send('DELETE', '/lessons/$id');
 }
