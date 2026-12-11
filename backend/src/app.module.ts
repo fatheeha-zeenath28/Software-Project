@@ -16,6 +16,7 @@ import { StorageModule } from './storage/storage.module';
 import { ActivityModule } from './activity/activity.module';
 import { VideosModule } from './videos/videos.module';
 import { LearningModule } from './learning/learning.module';
+import { ResourcesModule } from './resources/resources.module';
 
 @Module({
   imports: [
@@ -26,11 +27,12 @@ import { LearningModule } from './learning/learning.module';
     CoursesModule,
     ClassesModule,
     TopicsModule,
-     TeachersModule,
+    TeachersModule,
     StorageModule,
     ActivityModule,
     VideosModule,
     LearningModule,
+    ResourcesModule,
   ],
   controllers: [
     AppController,
