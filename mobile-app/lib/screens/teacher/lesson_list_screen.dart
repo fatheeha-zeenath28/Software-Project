@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../models/models.dart';
 import '../../services/api_service.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/glow_card.dart';
 import '../../widgets/switch_role_button.dart';
 import 'lesson_form_screen.dart';
 
@@ -66,6 +68,8 @@ class _LessonListScreenState extends State<LessonListScreen> {
         actions: [SwitchRoleButton(api: widget.api)],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: AppColors.orange,
+        foregroundColor: Colors.black,
         onPressed: () => _openForm(),
         icon: const Icon(Icons.add),
         label: const Text('New lesson'),
@@ -90,23 +94,34 @@ class _LessonListScreenState extends State<LessonListScreen> {
           }
           return RefreshIndicator(
             onRefresh: () async => _reload(),
-            child: ListView.separated(
-              padding: const EdgeInsets.only(bottom: 88),
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
               itemCount: lessons.length,
-           separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (_, i) {
                 final l = lessons[i];
-                return ListTile(
-                  leading: Icon(l.isPublished ? Icons.menu_book : Icons.visibility_off),
-                  title: Text(l.title),
-                  subtitle: Text('${l.subjectCode ?? ''} · ${l.topicTitle ?? ''}'),
-                  onTap: () => _openForm(l),
-                  trailing: PopupMenuButton<String>(
-                    onSelected: (v) => v == 'edit' ? _openForm(l) : _delete(l),
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'edit', child: Text('Edit')),
-                      PopupMenuItem(value: 'delete', child: Text('Delete')),
-                    ],
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: GlowCard(
+                    onTap: () => _openForm(l),
+                    child: Row(children: [
+                      Icon(l.isPublished ? Icons.menu_book_rounded : Icons.visibility_off,
+                          color: AppColors.amber, size: 28),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(l.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          Text('${l.subjectCode ?? ''} · ${l.topicTitle ?? ''}',
+                              style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                        ]),
+                      ),
+                      PopupMenuButton<String>(
+                        onSelected: (v) => v == 'edit' ? _openForm(l) : _delete(l),
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'edit', child: Text('Edit')),
+                          PopupMenuItem(value: 'delete', child: Text('Delete')),
+                        ],
+                      ),
+                    ]),
                   ),
                 );
               },
