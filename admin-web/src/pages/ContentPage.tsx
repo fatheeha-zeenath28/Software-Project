@@ -1,8 +1,14 @@
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import PastPapersTab from './content/PastPapersTab';
+import VideosTab from './content/VideosTab';
+import ResourcesTab from './content/ResourcesTab';
 
-const tabs = [{ to: '/content/past-papers', label: 'Past Papers' }];
+const tabs = [
+  { to: '/content/past-papers', label: 'Past Papers' },
+  { to: '/content/videos', label: 'Videos' },
+  { to: '/content/resources', label: 'Notes & Resources' },
+];
 
 export default function ContentPage() {
   return (
@@ -23,6 +29,8 @@ export default function ContentPage() {
       <Routes>
         <Route index element={<Navigate to="/content/past-papers" replace />} />
         <Route path="past-papers" element={<PastPapersTab />} />
+        <Route path="videos" element={<VideosTab />} />
+        <Route path="resources" element={<ResourcesTab />} />
         <Route path="*" element={<Navigate to="/content/past-papers" replace />} />
       </Routes>
     </section>
