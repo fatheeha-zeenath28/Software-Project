@@ -7,6 +7,8 @@ import '../../widgets/hero_banner.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/stat_card.dart';
 import 'lesson_form_screen.dart';
+import 'my_videos_screen.dart';
+import 'video_upload_screen.dart';
 
 class DashboardTab extends StatefulWidget {
   const DashboardTab({super.key, required this.api, required this.onOpenTab});
@@ -72,7 +74,11 @@ class _DashboardTabState extends State<DashboardTab> {
               childAspectRatio: 1.15,
               children: [
                 for (final c in cards)
-                  GestureDetector(onTap: () => widget.onOpenTab(c.$4), child: StatCard(icon: c.$1, value: c.$2, label: c.$3)),
+                  GestureDetector(
+                    // Until the Content Library (C4), "My videos" opens the My Videos screen directly.
+                    onTap: () => c.$3 == 'My videos' ? _open(MyVideosScreen(api: widget.api)) : widget.onOpenTab(c.$4),
+                    child: StatCard(icon: c.$1, value: c.$2, label: c.$3),
+                  ),
               ],
             );
           },
@@ -83,7 +89,7 @@ class _DashboardTabState extends State<DashboardTab> {
         _action(Icons.menu_book_rounded, 'Upload Lesson', 'Add a lesson to a syllabus topic',
             () => _open(LessonFormScreen(api: widget.api))),
         _action(Icons.video_call_rounded, 'Upload Video', 'MP4, WebM or MOV up to 500 MB',
-            () => _comingSoon('Upload Video')), // C2 opens VideoUploadScreen here
+            () => _open(VideoUploadScreen(api: widget.api))),
         _action(Icons.upload_file_rounded, 'Upload Resource', 'PDF notes and supplementary files up to 25 MB',
             () => _comingSoon('Upload Resource')), // C4 opens ResourceUploadScreen here
         _action(Icons.quiz_outlined, 'Create Quiz', 'Coming soon – Sprint 3', () => _comingSoon('Create Quiz'), soon: true),
