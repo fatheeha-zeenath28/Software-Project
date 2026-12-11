@@ -1,54 +1,34 @@
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
-
-
-import SubjectsPage from './pages/SubjectsPage';
-import CoursesPage from './pages/CoursesPage';
-import ClassesPage from './pages/ClassesPage';
-import AssignmentsPage from './pages/AssignmentsPage';
-import SyllabusPage from './pages/SyllabusPage';
-
-const links = [
-  { to: '/subjects', label: 'Subjects' },
-  { to: '/courses', label: 'Courses' },
-  { to: '/classes', label: 'Classes' },
-  { to: '/assignments', label: 'Teacher Assignment' },
-  { to: '/syllabus', label: 'Syllabus & Topics' },
-];
+import { useState } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import Sidebar from './components/Sidebar';
+import TopBar from './components/TopBar';
+import ComingSoon from './components/ComingSoon';
+import AcademicPage from './pages/AcademicPage';
 
 export default function App() {
+  const [navOpen, setNavOpen] = useState(false);
+
   return (
     <div className="layout">
-      <aside className="sidebar">
-        <div className="brand">
-          ICTify
-          <span>Admin Portal</span>
-        </div>
-
-        <nav>
-          {links.map((link) => (
-            <NavLink key={link.to} to={link.to}>
-              <span>{link.label}</span>
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="mock-user">
-          <div>Signed in as</div>
-          <strong>Test Admin</strong>
-        </div>
-      </aside>
-
-      <main className="content">
-        <Routes>
-          <Route path="/" element={<Navigate to="/subjects" replace />} />
-          <Route path="/subjects" element={<SubjectsPage />} />
-          <Route path="/courses" element={<CoursesPage />} />
-          <Route path="/classes" element={<ClassesPage />} />
-          <Route path="/assignments" element={<AssignmentsPage />} />
-          <Route path="/syllabus" element={<SyllabusPage />} />
-          <Route path="*" element={<Navigate to="/subjects" replace />} />
-        </Routes>
-      </main>
+      <Sidebar open={navOpen} onNavigate={() => setNavOpen(false)} />
+      <div className="app-main">
+        <TopBar onMenu={() => setNavOpen((o) => !o)} />
+        <main className="content">
+          <Routes>
+            <Route path="/" element={<Navigate to="/academic" replace />} />
+            <Route path="/academic/*" element={<AcademicPage />} />
+            <Route path="/dashboard" element={<ComingSoon title="Dashboard" note="Built in commit C2." />} />
+            <Route path="/content/*" element={<ComingSoon title="Content Management" note="Built in commit C4." />} />
+            {/* Old Sprint 1 links still work */}
+            <Route path="/subjects" element={<Navigate to="/academic/subjects" replace />} />
+            <Route path="/courses" element={<Navigate to="/academic/courses" replace />} />
+            <Route path="/classes" element={<Navigate to="/academic/classes" replace />} />
+            <Route path="/assignments" element={<Navigate to="/academic/assignments" replace />} />
+            <Route path="/syllabus" element={<Navigate to="/academic/syllabus" replace />} />
+            <Route path="*" element={<Navigate to="/academic" replace />} />
+          </Routes>
+        </main>
+      </div>
     </div>
   );
 }
