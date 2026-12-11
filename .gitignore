@@ -29,3 +29,9 @@ Thumbs.db
 **/.claude/
 **/.cursor/
 **/.devin/
+
+# AI knowledge base
+ai-kb/sources/
+ai-kb/output/
+ai-kb/.venv/
+__pycache__/
