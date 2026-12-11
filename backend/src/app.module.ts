@@ -19,6 +19,7 @@ import { VideosModule } from './videos/videos.module';
 import { LearningModule } from './learning/learning.module';
 import { ResourcesModule } from './resources/resources.module';
 import { StatsModule } from './stats/stats.module';
+import { PastPapersModule } from './past-papers/past-papers.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { StatsModule } from './stats/stats.module';
     LearningModule,
     ResourcesModule,
     StatsModule,
+    PastPapersModule,
   ],
   controllers: [AppController, HealthController],
   providers: [AppService, { provide: APP_GUARD, useClass: MockUserGuard }],
