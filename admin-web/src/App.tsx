@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
-import ComingSoon from './components/ComingSoon';
 import AcademicPage from './pages/AcademicPage';
 import DashboardPage from './pages/DashboardPage';
+import ContentPage from './pages/ContentPage';
 
 export default function App() {
   const [navOpen, setNavOpen] = useState(false);
@@ -19,7 +19,7 @@ export default function App() {
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/academic/*" element={<AcademicPage />} />
-            <Route path="/content/*" element={<ComingSoon title="Content Management" note="Built in commit C4." />} />
+            <Route path="/content/*" element={<ContentPage />} />
             {/* Old Sprint 1 links still work */}
             <Route path="/subjects" element={<Navigate to="/academic/subjects" replace />} />
             <Route path="/courses" element={<Navigate to="/academic/courses" replace />} />
