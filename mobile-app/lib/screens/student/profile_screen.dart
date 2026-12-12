@@ -123,6 +123,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
 
+              const SizedBox(height: 20),
+
               _sectionTitle('Topic Performance', Icons.layers_rounded),
               const SizedBox(height: 12),
               _comingSoonCard('Topic-wise performance will be available soon.'),
@@ -455,7 +457,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => const MyLibraryScreen(),
+            builder: (context) => MyLibraryScreen(
+              api: widget.api,
+            ),
           ),
         );
       },
