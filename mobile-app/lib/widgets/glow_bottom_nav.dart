@@ -14,16 +14,16 @@ class GlowBottomNav extends StatelessWidget {
   static const List<IconData> _icons = [
     Icons.home_rounded,
     Icons.menu_book_rounded,
-    Icons.library_books_rounded,
     Icons.assignment_outlined,
+    Icons.forum_outlined,
     Icons.person_rounded,
   ];
 
   static const List<String> _labels = [
-    'Home',
+    'Dashboard',
     'Learn',
-    'Library',
     'Exams',
+    'Forum',
     'Profile',
   ];
 

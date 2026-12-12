@@ -3,8 +3,7 @@ import '../config.dart';
 import '../services/api_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/gradient_button.dart';
-
-import 'student/subjects_screen.dart';
+import 'student/student_shell.dart';
 import 'teacher/teacher_home_screen.dart';
 
 class RoleSelectScreen extends StatefulWidget {
@@ -28,7 +27,7 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => isStudent
-            ? SubjectsScreen(api: widget.api)
+            ? StudentShell(api: widget.api)
             : TeacherHomeScreen(api: widget.api),
       ),
     );
