@@ -51,6 +51,31 @@ class ApiService {
 
   Future<LessonDetail> getLesson(int id) async => LessonDetail.fromJson(await send('GET', '/lessons/$id'));
 
+  Future<Map<String, dynamic>?> getContinueLearning() async {
+    final data = await send('GET', '/learning/continue');
+    return data == null
+        ? null
+        : Map<String, dynamic>.from(data);
+  }
+
+  Future<Map<String, dynamic>> getLearningSummary() async {
+    final data = await send('GET', '/learning/summary');
+    return Map<String, dynamic>.from(data);
+  }
+
+  Future<List<Map<String, dynamic>>> getRecentActivity({
+    int limit = 5,
+  }) async {
+    final data = await send(
+      'GET',
+      '/activity/me?limit=$limit',
+    );
+
+    return (data as List)
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
   // ---------- Teacher screens ----------
   Future<List<TopicNode>> getTopicTree(int subjectId) async =>
       (await send('GET', '/topics/tree?subjectId=$subjectId') as List).map((e) => TopicNode.fromJson(e)).toList();
