@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import '../config.dart';
 import '../models/models.dart';
 
+
 class ApiService {
   ApiService({this.userId = 0});
 
@@ -46,8 +47,12 @@ class ApiService {
       (await send('GET', '/classes?courseId=$courseId') as List).map((e) => ClassGroup.fromJson(e)).toList();
 
   Future<List<TopicNode>> getSyllabus(int subjectId) async =>
-      (await send('GET', '/topics/tree?subjectId=$subjectId&withLessons=true') as List)
-          .map((e) => TopicNode.fromJson(e)).toList();
+    (await send(
+      'GET',
+      '/topics/tree?subjectId=$subjectId&includeLessons=true',
+    ) as List)
+        .map((e) => TopicNode.fromJson(e))
+        .toList();
 
   Future<LessonDetail> getLesson(int id) async => LessonDetail.fromJson(await send('GET', '/lessons/$id'));
 
@@ -64,16 +69,30 @@ class ApiService {
   }
 
   Future<List<Map<String, dynamic>>> getRecentActivity({
+    String? type,
     int limit = 5,
   }) async {
-    final data = await send(
-      'GET',
-      '/activity/me?limit=$limit',
-    );
+    final queryParameters = <String, String>{
+      'limit': '$limit',
+      if (type != null && type.isNotEmpty) 'type': type,
+    };
 
-    return (data as List)
+    final q = Uri(queryParameters: queryParameters).query;
+    final data = await send('GET', '/activity/me?$q');
+
+    if (data is! List) {
+      throw Exception('Invalid activity response from server.');
+    }
+
+    return data
         .map((e) => Map<String, dynamic>.from(e))
         .toList();
+  }
+
+  Future<List<Map<String, dynamic>>> getLearningHistory({
+    int limit = 100,
+  }) {
+    return getRecentActivity(limit: limit);
   }
 
   // ---------- Teacher screens ----------

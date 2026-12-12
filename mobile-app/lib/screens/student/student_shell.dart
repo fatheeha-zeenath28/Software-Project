@@ -4,6 +4,7 @@ import '../../services/api_service.dart';
 import '../../widgets/glow_bottom_nav.dart';
 import 'subjects_screen.dart';
 import 'dashboard_screen.dart';
+import 'profile_screen.dart';
 
 class StudentShell extends StatefulWidget {
   const StudentShell({super.key, required this.api});
@@ -36,11 +37,7 @@ class _StudentShellState extends State<StudentShell> {
         subtitle: 'Connect and discuss with other students.',
         icon: Icons.forum_outlined,
       ),
-      const _ComingSoonPage(
-        title: 'Profile',
-        subtitle: 'Your student profile will be available soon.',
-        icon: Icons.person_outline_rounded,
-      ),
+      ProfileScreen(api: widget.api),
     ];
 
     return Scaffold(
