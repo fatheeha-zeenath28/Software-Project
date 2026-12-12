@@ -34,7 +34,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   int? _sessionId;
   bool _startingSession = false;
   bool _wasPlaying = false;
+  bool _closing = false;
   bool _ended = false;
+  bool _heartbeatInFlight = false;
 
   double _completionPercent = 0;
 
@@ -46,7 +48,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 
   Future<void> _initializePlayer() async {
     try {
-      // Fetch a fresh stream URL and the student's previous progress.
       final results = await Future.wait([
         widget.videoApi.streamUrl(widget.videoId),
         widget.videoApi.myProgress(widget.videoId),
@@ -67,6 +68,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 
       await controller.initialize();
 
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+
       if (lastPosition > 0) {
         final durationSeconds = controller.value.duration.inSeconds;
 
@@ -76,6 +82,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
           await controller.seekTo(Duration(seconds: safePosition));
         }
       }
+
+      if (!mounted) return;
 
       _chewieController = ChewieController(
         videoPlayerController: controller,
@@ -88,8 +96,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 
       controller.addListener(_videoListener);
 
-      if (!mounted) return;
-
       setState(() {
         _loading = false;
       });
@@ -101,6 +107,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
         _error = e.toString();
       });
     }
+  }
+
+  int get _currentPosition {
+    return _videoController?.value.position.inSeconds ?? 0;
   }
 
   void _videoListener() {
@@ -120,6 +130,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     } else if (_wasPlaying) {
       _wasPlaying = false;
 
+      _heartbeatTimer?.cancel();
+
       final finished =
           value.duration > Duration.zero && value.position >= value.duration;
 
@@ -132,7 +144,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   }
 
   Future<void> _startSession() async {
-    if (_sessionId != null || _startingSession || _ended) return;
+    if (_sessionId != null || _startingSession || _closing || _ended) {
+      return;
+    }
 
     _startingSession = true;
 
@@ -145,8 +159,17 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 
       _sessionId = (response['sessionId'] as num?)?.toInt();
 
-      if (_sessionId != null && mounted) {
+      if (_sessionId == null) {
+        throw Exception('Server did not return a session ID.');
+      }
+
+      if (_closing || _ended) {
+        await _sendEnd();
+      } else if (_videoController?.value.isPlaying == true) {
         _startHeartbeat();
+      } else {
+        // Playback may have been paused while START was pending.
+        await _sendPause();
       }
     } catch (e) {
       debugPrint('Unable to start video session: $e');
@@ -155,28 +178,31 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     }
   }
 
-  int get _currentPosition {
-    return _videoController?.value.position.inSeconds ?? 0;
-  }
-
   void _startHeartbeat() {
     _heartbeatTimer?.cancel();
+
+    if (_closing || _ended || _sessionId == null) return;
 
     _heartbeatTimer = Timer.periodic(const Duration(seconds: 15), (_) {
       final controller = _videoController;
 
-      if (controller != null &&
-          controller.value.isInitialized &&
-          controller.value.isPlaying) {
-        _sendEvent('HEARTBEAT');
+      if (controller == null ||
+          !controller.value.isInitialized ||
+          !controller.value.isPlaying ||
+          _closing ||
+          _ended ||
+          _heartbeatInFlight) {
+        return;
       }
+
+      _sendEvent('HEARTBEAT');
     });
   }
 
   Future<void> _sendPause() async {
     _heartbeatTimer?.cancel();
 
-    if (_sessionId == null || _ended) return;
+    if (_sessionId == null || _closing || _ended) return;
 
     await _sendEvent('PAUSE');
   }
@@ -184,7 +210,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   Future<void> _sendEvent(String event) async {
     final sessionId = _sessionId;
 
-    if (sessionId == null || _ended) return;
+    if (sessionId == null || _closing || _ended) return;
+
+    if (event == 'HEARTBEAT') {
+      if (_heartbeatInFlight) return;
+      _heartbeatInFlight = true;
+    }
 
     try {
       final response = await widget.videoApi.progress(
@@ -196,54 +227,70 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 
       if (!mounted) return;
 
-      setState(() {
-        _completionPercent =
-            (response['completionPercent'] as num?)?.toDouble() ??
-            _completionPercent;
-      });
+      final serverProgress = response['completionPercent'];
+
+      if (serverProgress is num) {
+        setState(() {
+          _completionPercent = serverProgress.toDouble();
+        });
+      }
     } catch (e) {
       debugPrint('Unable to send $event event: $e');
+    } finally {
+      if (event == 'HEARTBEAT') {
+        _heartbeatInFlight = false;
+      }
     }
   }
 
   Future<void> _endSession() async {
-    if (_ended) return;
+    if (_closing || _ended) return;
+
+    _closing = true;
+    _heartbeatTimer?.cancel();
+
+    if (_sessionId != null) {
+      await _sendEnd();
+    }
+    // If START is still pending, _startSession will send END
+    // after receiving the session ID.
+  }
+
+  Future<void> _sendEnd() async {
+    if (_ended || _sessionId == null) return;
 
     _ended = true;
     _heartbeatTimer?.cancel();
 
-    final sessionId = _sessionId;
-
-    if (sessionId == null) return;
+    final sessionId = _sessionId!;
+    final finalPosition = _currentPosition;
 
     try {
       final response = await widget.videoApi.progress(
         widget.videoId,
         event: 'END',
-        positionSeconds: _currentPosition,
+        positionSeconds: finalPosition,
         sessionId: sessionId,
       );
 
-      if (!mounted) return;
+      final serverProgress = response['completionPercent'];
 
-      setState(() {
-        _completionPercent =
-            (response['completionPercent'] as num?)?.toDouble() ??
-            _completionPercent;
-      });
+      if (mounted && serverProgress is num) {
+        setState(() {
+          _completionPercent = serverProgress.toDouble();
+        });
+      }
     } catch (e) {
-      debugPrint('Unable to end video session: $e');
+      debugPrint('Unable to send END event: $e');
     }
   }
 
   @override
   void dispose() {
-    _heartbeatTimer?.cancel();
+    // Capture and send END before disposing the video controller.
+    _endSession();
 
-    // Close the active session when the player screen is closed.
-    if (_sessionId != null && !_ended) {
-      _endSession();
-    }
+    _heartbeatTimer?.cancel();
 
     _videoController?.removeListener(_videoListener);
     _chewieController?.dispose();
