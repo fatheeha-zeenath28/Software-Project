@@ -1,34 +1,7 @@
-import 'package:flutter/material.dart';
-import '../../services/api_service.dart';
-import '../student/subjects_screen.dart';
-import 'lesson_list_screen.dart';
+// RoleSelectScreen (Member 1's file) still calls TeacherHomeScreen(api: ...).
+// This alias points it at the new TeacherShell, so you don't have to edit their file.
+import 'teacher_shell.dart';
 
-/// Teacher home: their own lessons, plus the same syllabus view students see.
-class TeacherHomeScreen extends StatefulWidget {
-  const TeacherHomeScreen({super.key, required this.api});
-  final ApiService api;
-  @override
-  State<TeacherHomeScreen> createState() => _TeacherHomeScreenState();
-}
+export 'teacher_shell.dart';
 
-class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
-  int _tab = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(index: _tab, children: [
-        LessonListScreen(api: widget.api),
-        SubjectsScreen(api: widget.api),
-      ]),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.edit_note), label: 'My Lessons'),
-          NavigationDestination(icon: Icon(Icons.menu_book), label: 'Browse'),
-        ],
-      ),
-    );
-  }
-}
+typedef TeacherHomeScreen = TeacherShell;

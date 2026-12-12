@@ -102,11 +102,11 @@ Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
 
 The seed creates these stable demo users for the mock `x-user-id` header:
 
-| Role | ID | Email |
-| --- | ---: | --- |
-| Admin | 1 | admin@alict.com |
-| Teacher | 2 | teacher@alict.com |
-| Student | 3 | student@alict.com |
+| Role    |  ID | Email             |
+| ------- | --: | ----------------- |
+| Admin   |   1 | admin@alict.com   |
+| Teacher |   2 | teacher@alict.com |
+| Student |   3 | student@alict.com |
 
 The seed also creates the ICT subject, a course, class, Information Systems topic, and sample lesson. IDs 1–3 are reserved for these demo users; use a fresh development database before running the seed if those IDs are already occupied by unrelated users.
 
@@ -115,3 +115,41 @@ Apply the Sprint 2 migration with `npx prisma migrate dev` from this directory, 
 Video playback progress is sent to `POST /api/videos/:id/progress`: send `START` first and reuse the returned `sessionId` for `HEARTBEAT`, `PAUSE`, and `END`. Each event credits at most 20 seconds, events less than five seconds apart receive no credit, and completion uses `VIDEO_COMPLETION_THRESHOLD` (90% by default). `GET /api/videos/:id/progress/me` returns saved progress; `GET /api/learning/continue` and `/api/learning/summary` provide student home-screen data.
 
 Tracked resource access is available through `POST /api/activity/resources/:id/download` and `POST /api/activity/past-papers/:id/view`. Both return a short-lived private R2 URL and write the corresponding learning activity; student access is limited to published records.
+
+## Local database, environment, and tests
+
+Install PostgreSQL and create a development database matching `DATABASE_URL` in `.env.example`, then run these commands from `backend/`:
+
+```powershell
+npm ci
+Copy-Item .env.example .env
+npx prisma format
+npx prisma validate
+npx prisma migrate dev
+npx prisma db seed
+npm run start:dev
+```
+
+The API requires `DATABASE_URL`. `PORT` and `CORS_ORIGINS` have local defaults. R2 requests require `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`; `R2_BUCKET` defaults to `alict-media`. `UPLOAD_URL_TTL_SECONDS` and `DOWNLOAD_URL_TTL_SECONDS` default to 900 and 3600 seconds. `VIDEO_COMPLETION_THRESHOLD` defaults to `0.9`. Copy real credentials only into the ignored local `.env`; never put them in `.env.example` or source control. Root `.gitignore` excludes `.env` files and allows `.env.example`.
+
+Run backend tests from `backend/`:
+
+```powershell
+npm test -- --runInBand
+npm run test:e2e -- --runInBand
+```
+
+The lesson E2E suite uses the real Prisma provider and creates temporary users and lesson data. Run it against a reachable PostgreSQL database with the migration applied. The seed is optional; the tests use unique subject codes. To check migration state, run `npx prisma migrate status` with the same `DATABASE_URL`.
+
+## Cloudflare R2 manual verification
+
+Before testing storage, confirm these settings in Cloudflare:
+
+1. The bucket is named `alict-media` and public access is disabled.
+2. Bucket CORS allows origin `http://localhost:5173`, methods `GET`, `PUT`, and `HEAD`, request header `Content-Type`, exposes `ETag`, and uses `MaxAgeSeconds: 3600`.
+3. The API token has Object Read & Write permission scoped only to `alict-media`.
+4. Local `.env` contains the matching account ID, access key ID, and secret access key.
+5. As a teacher, call `POST /api/uploads/presign` with a small allowed file. Upload the file using `PUT` to the returned URL and the returned `Content-Type`; confirm it appears under its generated folder in the private bucket.
+6. Save the returned key through the corresponding metadata endpoint, request its signed download/stream URL, and confirm the URL works before expiry. Delete the video and confirm its object is removed from R2.
+
+Do not commit the token or any `.env` file. The automated storage tests validate signing and object-rule behavior with mocked object-store responses; a live bucket check requires the real account and credentials.

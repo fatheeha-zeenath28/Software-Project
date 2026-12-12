@@ -29,6 +29,11 @@ class FakeApi extends ApiService {
       [Lesson(id: 1, subjectId: 1, topicId: 2, title: 'SQL - Introduction', subjectCode: 'ICT', topicTitle: 'SQL')];
   @override
   Future<void> createLesson(LessonInput input) async => created = input;
+
+  // Teacher dashboard and library also call videos/resources/classes through send().
+  // Without this, those calls would try the real network inside the test.
+  @override
+  Future<dynamic> send(String method, String path, [Object? body]) async => <dynamic>[];
 }
 
 void main() {
@@ -44,15 +49,16 @@ void main() {
     expect(api.userId, AppConfig.studentUserId);
   });
 
-  testWidgets('teacher button opens My Lessons with bottom tabs', (tester) async {
+  testWidgets('teacher button opens the teacher dashboard with bottom tabs', (tester) async {
     final api = FakeApi();
     await tester.pumpWidget(AlIctApp(api: api));
     await tester.tap(find.byKey(const Key('teacherButton')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue as Teacher'));
     await tester.pumpAndSettle();
-    expect(find.text('SQL - Introduction'), findsOneWidget);
-    expect(find.text('Browse'), findsOneWidget);
+    expect(find.text('Welcome back, Teacher'), findsOneWidget);
+    expect(find.text('Dashboard'), findsOneWidget);
+    expect(find.text('Classes'), findsOneWidget);
     expect(api.userId, AppConfig.teacherUserId);
   });
 

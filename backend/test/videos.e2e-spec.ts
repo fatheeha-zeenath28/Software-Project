@@ -213,6 +213,11 @@ describe('Video progress (e2e)', () => {
       })
       .expect(201);
     expect(completions).toBe(1);
+    const saved = await request(app.getHttpServer())
+      .get('/api/videos/1/progress/me')
+      .set('x-user-id', '3')
+      .expect(200);
+    expect(saved.body.lastPositionSeconds).toBe(99);
   });
 
   it('does not reset the credit timer for short heartbeats and caps credit at 20 seconds', async () => {
@@ -242,7 +247,9 @@ describe('Video progress (e2e)', () => {
         sessionId: start.body.sessionId,
       })
       .expect(201);
-    expect(progress.watchedSeconds).toBe(8);
+    // The first four-second interval is ignored; position movement since that
+    // event also caps the next credit at four seconds.
+    expect(progress.watchedSeconds).toBe(4);
     jest.advanceTimersByTime(45_000);
     await request(app.getHttpServer())
       .post('/api/videos/1/progress')
@@ -253,7 +260,7 @@ describe('Video progress (e2e)', () => {
         sessionId: start.body.sessionId,
       })
       .expect(201);
-    expect(progress.watchedSeconds).toBe(28);
+    expect(progress.watchedSeconds).toBe(24);
   });
 
   it('does not credit paused playback when the position stays still', async () => {
@@ -295,5 +302,25 @@ describe('Video progress (e2e)', () => {
       })
       .expect(201);
     expect(progress.watchedSeconds).toBe(5);
+  });
+
+  it('stores whole credited seconds when events arrive at fractional-second intervals', async () => {
+    const start = await request(app.getHttpServer())
+      .post('/api/videos/1/progress')
+      .set('x-user-id', '3')
+      .send({ event: 'START', positionSeconds: 0 })
+      .expect(201);
+    jest.advanceTimersByTime(5_500);
+    await request(app.getHttpServer())
+      .post('/api/videos/1/progress')
+      .set('x-user-id', '3')
+      .send({
+        event: 'HEARTBEAT',
+        positionSeconds: 6,
+        sessionId: start.body.sessionId,
+      })
+      .expect(201);
+    expect(progress.watchedSeconds).toBe(5);
+    expect(Number.isInteger(progress.watchedSeconds)).toBe(true);
   });
 });

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/models.dart';
 import '../../services/api_service.dart';
+import '../../widgets/gradient_button.dart';
 
 class LessonFormScreen extends StatefulWidget {
   const LessonFormScreen({super.key, required this.api, this.lesson});
@@ -83,7 +84,7 @@ class _LessonFormScreenState extends State<LessonFormScreen> {
                 DropdownButtonFormField<int>(
                   initialValue: _subjectId,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Subject *', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(labelText: 'Subject *'),
                   items: _subjects.map((s) => DropdownMenuItem(value: s.id, child: Text('${s.code} – ${s.name}'))).toList(),
                   onChanged: _onSubjectChanged,
                   validator: (v) => v == null ? 'Select a subject' : null,
@@ -92,7 +93,7 @@ class _LessonFormScreenState extends State<LessonFormScreen> {
                 DropdownButtonFormField<int>(
                   initialValue: _topics.any((t) => t.id == _topicId) ? _topicId : null,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Syllabus topic *', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(labelText: 'Syllabus topic *'),
                   hint: Text(_subjectId == null ? 'Choose a subject first' : 'Choose a topic'),
                   items: _topics.map((t) => DropdownMenuItem(value: t.id, child: Text(t.label, overflow: TextOverflow.ellipsis))).toList(),
                   onChanged: (v) => setState(() => _topicId = v),
@@ -103,21 +104,22 @@ class _LessonFormScreenState extends State<LessonFormScreen> {
                   key: const Key('titleField'),
                   controller: _title,
                   maxLength: 200,
-                  decoration: const InputDecoration(labelText: 'Lesson title *', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(labelText: 'Lesson title *'),
                   validator: (v) => (v == null || v.trim().isEmpty) ? 'Title is required' : null,
                 ),
                 TextFormField(
                   controller: _description,
                   maxLines: 4,
-                  decoration: const InputDecoration(labelText: 'Description', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(labelText: 'Description'),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _order,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Order within topic', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(labelText: 'Order within topic'),
                 ),
                 SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
                   title: const Text('Published (visible to students)'),
                   value: _published,
                   onChanged: (v) => setState(() => _published = v),
@@ -125,11 +127,14 @@ class _LessonFormScreenState extends State<LessonFormScreen> {
                 if (_error != null)
                   Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 const SizedBox(height: 8),
-                FilledButton(
-                  key: const Key('saveButton'),
-                  onPressed: _saving ? null : _save,
-                  child: Text(_saving ? 'Saving…' : 'Save lesson'),
-                ),
+                _saving
+                    ? const Center(child: CircularProgressIndicator())
+                    : GradientButton(
+                        key: const Key('saveButton'),
+                        label: 'Save lesson',
+                        icon: Icons.save_outlined,
+                        onPressed: _save,
+                      ),
               ]),
             ),
     );
