@@ -7,6 +7,8 @@ import '../../widgets/hero_banner.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/stat_card.dart';
 import 'lesson_form_screen.dart';
+import 'resource_upload_screen.dart';
+import 'video_upload_screen.dart';
 
 class DashboardTab extends StatefulWidget {
   const DashboardTab({super.key, required this.api, required this.onOpenTab});
@@ -83,9 +85,9 @@ class _DashboardTabState extends State<DashboardTab> {
         _action(Icons.menu_book_rounded, 'Upload Lesson', 'Add a lesson to a syllabus topic',
             () => _open(LessonFormScreen(api: widget.api))),
         _action(Icons.video_call_rounded, 'Upload Video', 'MP4, WebM or MOV up to 500 MB',
-            () => _comingSoon('Upload Video')), // C2 opens VideoUploadScreen here
+            () => _open(VideoUploadScreen(api: widget.api))),
         _action(Icons.upload_file_rounded, 'Upload Resource', 'PDF notes and supplementary files up to 25 MB',
-            () => _comingSoon('Upload Resource')), // C4 opens ResourceUploadScreen here
+            () => _open(ResourceUploadScreen(api: widget.api))),
         _action(Icons.quiz_outlined, 'Create Quiz', 'Coming soon – Sprint 3', () => _comingSoon('Create Quiz'), soon: true),
         _action(Icons.fact_check_outlined, 'Mark Answers', 'Coming soon – Sprint 3', () => _comingSoon('Mark Answers'), soon: true),
       ]),

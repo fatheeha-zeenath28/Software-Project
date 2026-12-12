@@ -5,8 +5,8 @@ import '../../widgets/coming_soon_card.dart';
 import '../../widgets/glow_card.dart';
 import '../../widgets/switch_role_button.dart';
 import 'classes_tab.dart';
+import 'content_library_screen.dart';
 import 'dashboard_tab.dart';
-import 'lesson_list_screen.dart';
 import 'teacher_widgets.dart';
 
 /// Teacher app: Dashboard · Classes · Content · Exams (Coming soon) · Profile.
@@ -28,8 +28,7 @@ class _TeacherShellState extends State<TeacherShell> {
     final pages = [
       DashboardTab(api: widget.api, onOpenTab: _go),
       ClassesTab(api: widget.api),
-      // C4 replaces this with ContentLibraryScreen(api: widget.api).
-      LessonListScreen(api: widget.api),
+      ContentLibraryScreen(api: widget.api),
       const _ExamsTab(),
       _ProfileTab(api: widget.api),
     ];
