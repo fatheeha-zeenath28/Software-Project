@@ -93,11 +93,14 @@ class VideoCard extends StatelessWidget {
                 Text([video.topicTitle, video.lessonTitle].whereType<String>().join(' · '),
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
                 const SizedBox(height: 4),
-                Row(children: [
+                               Row(children: [
                   Pill(video.isPublished ? 'Public' : 'Private', color: video.isPublished ? AppColors.success : AppColors.textMuted),
                   const SizedBox(width: 8),
-                  Text('${formatDuration(video.durationSeconds)} · ${formatBytes(video.sizeBytes)}',
-                      style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                  Flexible(
+                    child: Text('${formatDuration(video.durationSeconds)} · ${formatBytes(video.sizeBytes)}',
+                        maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                  ),
                 ]),
               ]),
             ),
