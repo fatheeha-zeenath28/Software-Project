@@ -84,6 +84,10 @@ class _LearningHistoryScreenState
         return Icons.quiz_outlined;
       case 'EXAM_ATTEMPT':
         return Icons.assignment_outlined;
+      case 'PAST_PAPER_VIEW':
+        return Icons.visibility_rounded;
+      case 'PAST_PAPER_DOWNLOAD':
+        return Icons.file_download_rounded;
       default:
         return Icons.history_rounded;
     }
