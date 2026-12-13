@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../services/api_service.dart';
 import '../../theme/app_colors.dart';
+import 'learning_history_screen.dart';
+import '../../services/video_api.dart';
+import 'video_player_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key, required this.api});
@@ -15,7 +18,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   late Future<Map<String, dynamic>?> _continueFuture;
   late Future<List<Map<String, dynamic>>> _activityFuture;
-
+  late Future<Map<String, dynamic>> _summaryFuture;
   @override
   void initState() {
     super.initState();
@@ -24,19 +27,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   void _loadDashboard() {
     _continueFuture = widget.api.getContinueLearning();
-    _activityFuture = widget.api.getRecentActivity(
-      type: 'LESSON_VIEW',
-      limit: 5,
-    );
+    _activityFuture = widget.api.getRecentActivity(limit: 3);
+    _summaryFuture = widget.api.getLearningSummary();
   }
 
   Future<void> _refresh() async {
     setState(_loadDashboard);
 
-    await Future.wait([
-      _continueFuture,
-      _activityFuture,
-    ]);
+    await Future.wait([_continueFuture, _activityFuture, _summaryFuture]);
   }
 
   String? _continueTitle(Map<String, dynamic>? data) {
@@ -70,6 +68,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
         'Learning activity';
   }
 
+  IconData _activityIcon(String? type) {
+    switch (type?.toUpperCase()) {
+      case 'LESSON_VIEW':
+        return Icons.menu_book_rounded;
+      case 'VIDEO_START':
+        return Icons.play_circle_outline_rounded;
+      case 'VIDEO_COMPLETE':
+        return Icons.check_circle_outline_rounded;
+      case 'RESOURCE_VIEW':
+        return Icons.description_outlined;
+      case 'RESOURCE_DOWNLOAD':
+        return Icons.download_rounded;
+      case 'PAST_PAPER_VIEW':
+        return Icons.visibility_rounded;
+      case 'PAST_PAPER_DOWNLOAD':
+        return Icons.file_download_rounded;
+      default:
+        return Icons.history_rounded;
+    }
+  }
+
   String? _activityDate(Map<String, dynamic> item) {
     final value = item['createdAt'];
 
@@ -80,6 +99,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (date == null) return null;
 
     return '${date.day}/${date.month}/${date.year}';
+  }
+
+  void _openLearningHistory() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => LearningHistoryScreen(api: widget.api)),
+    );
+  }
+
+  void _openContinueVideo(Map<String, dynamic> data) {
+    final rawVideoId = data['id'];
+    final videoTitle = data['title']?.toString();
+
+    if (rawVideoId is! num || videoTitle == null || videoTitle.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Video information is unavailable.')),
+      );
+      return;
+    }
+
+    final videoApi = VideoApi(widget.api);
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => VideoPlayerScreen(
+          videoApi: videoApi,
+          videoId: rawVideoId.toInt(),
+          title: videoTitle,
+        ),
+      ),
+    );
   }
 
   @override
@@ -98,11 +149,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Hero remains full width.
-                _buildHero(),
-
-                const SizedBox(height: 7),
-
-                _withSideMargin(_buildStats()),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 31),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      _buildHero(),
+                      Positioned(
+                        left: 12,
+                        right: 12,
+                        bottom: -31,
+                        child: _buildStats(),
+                      ),
+                    ],
+                  ),
+                ),
 
                 const SizedBox(height: 7),
 
@@ -173,7 +234,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
 
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 38, 12, 12),
+            padding: const EdgeInsets.fromLTRB(12, 38, 12, 40),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -196,10 +257,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               fontSize: 25,
                               fontWeight: FontWeight.w800,
                               shadows: [
-                                Shadow(
-                                  color: Colors.black87,
-                                  blurRadius: 8,
-                                ),
+                                Shadow(color: Colors.black87, blurRadius: 8),
                               ],
                             ),
                           ),
@@ -209,10 +267,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               color: Colors.white,
                               fontSize: 10,
                               shadows: [
-                                Shadow(
-                                  color: Colors.black87,
-                                  blurRadius: 7,
-                                ),
+                                Shadow(color: Colors.black87, blurRadius: 7),
                               ],
                             ),
                           ),
@@ -235,9 +290,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 13,
-                    shadows: [
-                      Shadow(color: Colors.black, blurRadius: 7),
-                    ],
+                    shadows: [Shadow(color: Colors.black, blurRadius: 7)],
                   ),
                 ),
 
@@ -253,9 +306,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           color: Colors.white,
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
-                          shadows: [
-                            Shadow(color: Colors.black, blurRadius: 9),
-                          ],
+                          shadows: [Shadow(color: Colors.black, blurRadius: 9)],
                         ),
                       ),
                     ),
@@ -276,9 +327,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     color: Colors.white,
                     fontSize: 11,
                     height: 1.3,
-                    shadows: [
-                      Shadow(color: Colors.black, blurRadius: 8),
-                    ],
+                    shadows: [Shadow(color: Colors.black, blurRadius: 8)],
                   ),
                 ),
 
@@ -315,28 +364,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _heroIcon(
-    IconData icon, {
-    bool hasNotification = false,
-  }) {
+  Widget _heroIcon(IconData icon, {bool hasNotification = false}) {
     return Container(
       width: 38,
       height: 38,
       decoration: BoxDecoration(
         color: const Color(0xE51A100A),
         shape: BoxShape.circle,
-        border: Border.all(
-          color: AppColors.amber.withValues(alpha: 0.7),
-        ),
+        border: Border.all(color: AppColors.amber.withValues(alpha: 0.7)),
       ),
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Icon(
-            icon,
-            color: Colors.white,
-            size: 21,
-          ),
+          Icon(icon, color: Colors.white, size: 21),
           if (hasNotification)
             Positioned(
               right: 4,
@@ -355,16 +395,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _profileTag(
-    IconData icon,
-    String label,
-    String value,
-  ) {
+  Widget _profileTag(IconData icon, String label, String value) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 8,
-        vertical: 7,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
       decoration: BoxDecoration(
         color: const Color(0xE91A100A),
         borderRadius: BorderRadius.circular(10),
@@ -381,11 +414,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
       child: Row(
         children: [
-          Icon(
-            icon,
-            color: AppColors.amber,
-            size: 17,
-          ),
+          Icon(icon, color: AppColors.amber, size: 17),
           const SizedBox(width: 6),
           Expanded(
             child: Column(
@@ -416,31 +445,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // STATISTICS
-
   Widget _buildStats() {
     return Row(
       children: [
         Expanded(
           child: _statCard(
             Icons.emoji_events_rounded,
-            'Coming Soon',
+            '--/1000',
             'Overall Score',
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 7),
         Expanded(
           child: _statCard(
             Icons.workspace_premium_rounded,
-            'Coming Soon',
+            '#--',
             'Your Rank',
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 7),
         Expanded(
           child: _statCard(
             Icons.local_fire_department_rounded,
-            'Coming Soon',
+            '-- Days',
             'Learning Streak',
           ),
         ),
@@ -448,19 +475,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _statCard(
-    IconData icon,
-    String value,
-    String label,
-  ) {
+  Widget _statCard(IconData icon, String value, String label) {
     return Container(
-      constraints: const BoxConstraints(
-        minHeight: 62,
-      ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 4,
-        vertical: 6,
-      ),
+      constraints: const BoxConstraints(minHeight: 62),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
@@ -488,11 +506,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            icon,
-            color: AppColors.amber,
-            size: 19,
-          ),
+          Icon(icon, color: AppColors.amber, size: 19),
           const SizedBox(height: 3),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -511,10 +525,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 9,
-            ),
+            style: const TextStyle(color: Colors.white70, fontSize: 9),
           ),
         ],
       ),
@@ -525,10 +536,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildAiTutor() {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 7,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: _cardDecoration(radius: 17),
       child: Row(
         children: [
@@ -538,9 +546,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             decoration: BoxDecoration(
               color: const Color(0xFF3A260F),
               shape: BoxShape.circle,
-              border: Border.all(
-                color: AppColors.amber.withValues(alpha: 0.4),
-              ),
+              border: Border.all(color: AppColors.amber.withValues(alpha: 0.4)),
             ),
             child: const Icon(
               Icons.smart_toy_rounded,
@@ -565,10 +571,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Text(
                   'Your personal A/L ICT learning assistant',
                   maxLines: 2,
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 10,
-                  ),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 10),
                 ),
               ],
             ),
@@ -581,7 +584,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   // CONTINUE LEARNING
-
   Widget _buildContinueLearning() {
     return FutureBuilder<Map<String, dynamic>?>(
       future: _continueFuture,
@@ -591,117 +593,221 @@ class _DashboardScreenState extends State<DashboardScreen> {
         final subtitle = _continueSubtitle(data);
         final hasLesson = data != null && title != null;
 
+        final progress = data?['progress'];
+        final completion = progress is Map
+            ? (progress['completionPercent'] as num?)?.toDouble() ?? 0.0
+            : 0.0;
+
         return Container(
-          padding: const EdgeInsets.all(9),
-          decoration: _cardDecoration(radius: 16),
+          padding: const EdgeInsets.all(14),
+          decoration: _cardDecoration(radius: 20),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  const Icon(
-                    Icons.play_circle_fill_rounded,
-                    color: AppColors.orange,
-                    size: 27,
-                  ),
-                  const SizedBox(width: 9),
-                  const Expanded(
-                    child: Text(
-                      'Continue Learning',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                  _viewAll(),
-                ],
-              ),
-
-              const SizedBox(height: 9),
-
-              Row(
-                children: [
                   Container(
-                    width: 96,
-                    height: 76,
+                    padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [
-                          Color(0xFF14294D),
-                          Color(0xFF172E68),
-                        ],
-                      ),
+                      color: AppColors.orange.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColors.orange.withValues(alpha: 0.55),
-                      ),
                     ),
-                    child: Icon(
-                      hasLesson
-                          ? Icons.play_circle_outline_rounded
-                          : Icons.menu_book_rounded,
-                      color: const Color(0xFF79D9FF),
-                      size: 40,
+                    child: const Icon(
+                      Icons.play_circle_fill_rounded,
+                      color: AppColors.amber,
+                      size: 23,
                     ),
                   ),
-
-                  const SizedBox(width: 12),
-
-                  Expanded(
+                  const SizedBox(width: 10),
+                  const Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          snapshot.connectionState == ConnectionState.waiting
-                              ? 'Loading...'
-                              : snapshot.hasError
-                                  ? 'Unable to load lesson'
-                                  : hasLesson
-                                      ? title
-                                      : 'No lesson in progress',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          'Continue Learning',
+                          style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w800,
-                            fontSize: 14,
+                            fontSize: 15,
                           ),
                         ),
-
-                        const SizedBox(height: 5),
-
+                        SizedBox(height: 2),
                         Text(
-                          snapshot.hasError
-                              ? 'Please try again later'
-                              : hasLesson
-                                  ? subtitle ?? 'Continue your lesson'
-                                  : 'Start a lesson to see it here',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          'Pick up where you left off',
+                          style: TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 10,
                           ),
                         ),
-
-                        const SizedBox(height: 7),
-
-                        if (hasLesson)
-                          _gradientPill('▶  Continue')
-                        else
-                          const Text(
-                            'Progress will appear here',
-                            style: TextStyle(
-                              color: AppColors.amber,
-                              fontSize: 9,
-                            ),
-                          ),
                       ],
                     ),
                   ),
                 ],
               ),
+              const SizedBox(height: 15),
+
+              if (snapshot.connectionState == ConnectionState.waiting)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(18),
+                    child: CircularProgressIndicator(color: AppColors.orange),
+                  ),
+                )
+              else if (snapshot.hasError)
+                const Center(
+                  child: Text(
+                    'Unable to load your learning progress.',
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                  ),
+                )
+              else if (!hasLesson)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: const Column(
+                    children: [
+                      Icon(
+                        Icons.menu_book_rounded,
+                        color: AppColors.amber,
+                        size: 34,
+                      ),
+                      SizedBox(height: 9),
+                      Text(
+                        'No lesson in progress',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
+                      SizedBox(height: 5),
+                      Text(
+                        'Start watching a lesson video to track your progress.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(
+                      color: AppColors.orange.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 62,
+                            height: 62,
+                            decoration: BoxDecoration(
+                              gradient: AppColors.accentGradient,
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: const Icon(
+                              Icons.play_arrow_rounded,
+                              color: Colors.black,
+                              size: 36,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  subtitle ?? 'Continue your lesson',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppColors.textMuted,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 15),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Your Progress',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 10,
+                            ),
+                          ),
+                          Text(
+                            '${completion.toStringAsFixed(0)}%',
+                            style: const TextStyle(
+                              color: AppColors.amber,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 7),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: LinearProgressIndicator(
+                          value: (completion / 100).clamp(0.0, 1.0),
+                          minHeight: 6,
+                          backgroundColor: Colors.white12,
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            AppColors.orange,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 13),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () => _openContinueVideo(data),
+                          icon: const Icon(Icons.play_arrow_rounded, size: 19),
+                          label: const Text('Continue Watching'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.orange,
+                            foregroundColor: Colors.black,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           ),
         );
@@ -781,20 +887,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _placeholderContent(
-    IconData icon,
-    String message,
-  ) {
+  Widget _placeholderContent(IconData icon, String message) {
     return SizedBox(
       width: double.infinity,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            icon,
-            color: AppColors.amber,
-            size: 25,
-          ),
+          Icon(icon, color: AppColors.amber, size: 25),
           const SizedBox(height: 7),
           Text(
             message,
@@ -819,10 +918,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         final activities = snapshot.data ?? [];
 
         return Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 13,
-            vertical: 10,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
           decoration: _cardDecoration(radius: 17),
           child: Column(
             children: [
@@ -863,10 +959,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   padding: EdgeInsets.all(12),
                   child: Text(
                     'Unable to load recent activity.',
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 10,
-                    ),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 10),
                   ),
                 )
               else if (activities.isEmpty)
@@ -875,18 +968,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   child: Text(
                     'No recent activity yet. Your learning activities will appear here.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 10,
-                    ),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 10),
                   ),
                 )
               else
                 for (int i = 0; i < activities.length; i++) ...[
                   Row(
                     children: [
-                      const Icon(
-                        Icons.check_circle_rounded,
+                      Icon(
+                        _activityIcon(activities[i]['type']?.toString()),
                         color: AppColors.success,
                         size: 19,
                       ),
@@ -912,8 +1002,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                     ],
                   ),
-                  if (i != activities.length - 1)
-                    const SizedBox(height: 9),
+                  if (i != activities.length - 1) const SizedBox(height: 9),
                 ],
             ],
           ),
@@ -938,11 +1027,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         children: [
           Row(
             children: [
-              Icon(
-                icon,
-                color: AppColors.amber,
-                size: 15,
-              ),
+              Icon(icon, color: AppColors.amber, size: 15),
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
@@ -958,10 +1043,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               Text(
                 trailing,
-                style: const TextStyle(
-                  color: AppColors.amber,
-                  fontSize: 7,
-                ),
+                style: const TextStyle(color: AppColors.amber, fontSize: 7),
               ),
             ],
           ),
@@ -976,10 +1058,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _gradientPill(String label) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 13,
-        vertical: 7,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
       decoration: BoxDecoration(
         gradient: AppColors.accentGradient,
         borderRadius: BorderRadius.circular(22),
@@ -996,18 +1075,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _viewAll() {
-    return const Text(
-      'View All →',
-      style: TextStyle(
-        color: AppColors.amber,
-        fontSize: 9,
+    return TextButton(
+      onPressed: _openLearningHistory,
+      style: TextButton.styleFrom(
+        padding: EdgeInsets.zero,
+        minimumSize: Size.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      child: const Text(
+        'View All →',
+        style: TextStyle(color: AppColors.amber, fontSize: 9),
       ),
     );
   }
 
-  BoxDecoration _cardDecoration({
-    double radius = 15,
-  }) {
+  BoxDecoration _cardDecoration({double radius = 15}) {
     return BoxDecoration(
       color: const Color(0xFF211309),
       borderRadius: BorderRadius.circular(radius),

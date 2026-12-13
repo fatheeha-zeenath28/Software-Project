@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:alict_mobile_app/config.dart';
@@ -68,8 +67,17 @@ class FakeApi extends ApiService {
   }
 
   @override
-  Future<dynamic> send(String method, String path, [Object? body]) async =>
-      <dynamic>[];
+  Future<dynamic> send(String method, String path, [Object? body]) async {
+    if (path == '/learning/summary') {
+      return <String, dynamic>{};
+    }
+
+    if (path == '/learning/continue') {
+      return null;
+    }
+
+    return <dynamic>[];
+  }
 }
 
 void main() {
