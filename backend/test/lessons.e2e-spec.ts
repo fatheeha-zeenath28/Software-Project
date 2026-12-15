@@ -1,5 +1,4 @@
-import request from 'supertest';
-import { randomUUID } from 'crypto';
+import request = require('supertest');import { randomUUID } from 'crypto';
 import { ActivityType } from '@prisma/client';
 import { createTestApp } from './test-app';
 
